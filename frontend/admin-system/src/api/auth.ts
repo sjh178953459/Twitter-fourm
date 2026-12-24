@@ -9,7 +9,7 @@ import type {
 }from '@/types'
 
 // 注册新用户
-export async function registterUserApi(
+export async function registerUserApi(
     payload : RegisterPayload,
 ): Promise<User> {
     const response = await http.post<User>('/auth/register',payload)
@@ -27,6 +27,6 @@ export async function loginUserApi(
 // 获取当前登录用户
 // 请求会自动带上请求拦截器加入的 Authorization 请求头
 export async function fetchCurrentUserApi():Promise<User> {
-    const response = await http.get<User>('/user/me')
+    const response = await http.get<User>('/users/me')
     return response.data
 }
