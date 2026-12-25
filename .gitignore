@@ -21,3 +21,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# 本地手动备份（例如重构前保留的副本）
+backups/

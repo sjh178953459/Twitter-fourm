@@ -1,19 +1,19 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
-import ProtectedRoute from './ProtectedRoute'
-import FeedPage from '@/pages/FeedPage'
+import AuthLayout from '@/layouts/AuthLayout'
+import FeedRoute from '@/layouts/FeedRoute'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
+import ProtectedRoute from './ProtectedRoute'
 
 const router = createBrowserRouter([
-  // 公开页面：不需要登录
+  // 登录 / 注册共用的泡沫外壳
   {
-    path: '/login',
-    element: <LoginPage />,
-  },
-  {
-    path: '/register',
-    element: <RegisterPage />,
+    element: <AuthLayout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+    ],
   },
 
   // 受保护页面：必须登录
@@ -22,7 +22,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: '/',
-        element: <FeedPage />,
+        element: <FeedRoute />,
       },
     ],
   },

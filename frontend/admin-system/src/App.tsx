@@ -1,21 +1,17 @@
-import { ConfigProvider } from 'antd'
 import { RouterProvider } from 'react-router-dom'
 
 import router from '@/router'
 
+/**
+ * 应用入口。
+ *
+ * 这里不再套 Ant Design 的 ConfigProvider：
+ * - 登录页现在完全由原生表单和自写样式组成；
+ * - 动态流页面按需加载时才引入 Ant Design；
+ * - 因此未登录用户的首屏不会下载整套组件库。
+ */
 function App() {
-  return (
-    <ConfigProvider
-      theme={{
-        token: {
-          // 主题主色，按钮、输入框聚焦时使用
-          colorPrimary: '#1677ff',
-        },
-      }}
-    >
-      <RouterProvider router={router} />
-    </ConfigProvider>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App
