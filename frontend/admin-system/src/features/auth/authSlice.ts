@@ -1,5 +1,4 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import axios from 'axios'
 
 import {
   fetchCurrentUserApi,
@@ -8,30 +7,7 @@ import {
 } from '@/api/auth'
 import { TOKEN_KEY } from '@/api/http'
 import type { LoginPayload, RegisterPayload, User } from '@/types'
-
-// 把不同来源的错误统一变成可展示的文字。
-function getAuthErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    // FastAPI 的错误通常放在 response.data.detail
-    const detail = error.response?.data?.detail
-
-    // 业务错误，例如“用户名或密码错误”
-    if (typeof detail === 'string') {
-      return detail
-    }
-
-    // 422 参数校验错误：detail 是数组
-    if (Array.isArray(detail) && detail.length > 0) {
-      const firstError = detail[0] as { msg?: string }
-      return firstError.msg ?? '提交的数据格式不正确'
-    }
-
-    return '请求失败，请稍后重试'
-  }
-
-  // 不是 axios 错误，通常是网络问题或后端没启动
-  return '网络异常，请确认后端服务已启动'
-}
+import { getApiErrorMessage } from '@/utils/apiError'
 
 // 登录成功后的返回值类型
 interface LoginResult {
@@ -81,7 +57,7 @@ export const loginUser = createAsyncThunk<
   } catch (error) {
     // 中间任何一步失败，都要清掉刚刚可能写入的 Token
     localStorage.removeItem(TOKEN_KEY)
-    return rejectWithValue(getAuthErrorMessage(error))
+    return rejectWithValue(getApiErrorMessage(error))
   }
 })
 
@@ -94,7 +70,7 @@ export const registerUser = createAsyncThunk<
   try {
     return await registerUserApi(payload)
   } catch (error) {
-    return rejectWithValue(getAuthErrorMessage(error))
+    return rejectWithValue(getApiErrorMessage(error))
   }
 })
 
@@ -107,7 +83,7 @@ export const fetchCurrentUser = createAsyncThunk<
   try {
     return await fetchCurrentUserApi()
   } catch (error) {
-    return rejectWithValue(getAuthErrorMessage(error))
+    return rejectWithValue(getApiErrorMessage(error))
   }
 })
 

@@ -28,3 +28,25 @@ export interface TokenResponse {
     access_token : string
     token_type : string
 }
+
+// 帖子中展示的作者信息，和后端的 PostAuthor 对应
+export interface PostAuthor {
+    id : number
+    username : string
+    display_name : string
+    avatar_url : string | null
+}
+
+// 一条帖子，和后端的 PostResponse 对应
+export interface Post {
+    id : number
+    content : string
+    created_at : string
+    updated_at : string
+    author : PostAuthor
+}
+
+// 发帖 / 改帖请求体
+export interface PostPayload {
+    content : string
+}

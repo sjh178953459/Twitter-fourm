@@ -1,39 +1,75 @@
-import { Button, Card, Typography } from 'antd'
+import { useEffect } from 'react'
+import { Alert, Button, Empty, Spin, Typography } from 'antd'
 
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import PostCard from '@/components/PostCard'
+import PostComposer from '@/components/PostComposer'
 import { logout } from '@/features/auth/authSlice'
+import { clearPostsError, fetchPosts } from '@/features/posts/postsSlice'
 
 function FeedPage() {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
+  const { items, loading, error } = useAppSelector((state) => state.posts)
+
+  // 进入首页时加载动态
+  useEffect(() => {
+    dispatch(clearPostsError())
+    void dispatch(fetchPosts())
+  }, [dispatch])
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-      }}
-    >
-      <Card style={{ width: '100%', maxWidth: 600 }}>
-        <Typography.Title level={2} style={{ marginTop: 0 }}>
-          首页
+    <main style={{ maxWidth: 680, margin: '0 auto', padding: '24px 16px' }}>
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          动态
         </Typography.Title>
 
-        <Typography.Paragraph>
-          登录成功{user ? `，欢迎 ${user.display_name || user.username}` : ''}。
-        </Typography.Paragraph>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {user ? (
+            <Typography.Text type="secondary">
+              {user.display_name || user.username}
+            </Typography.Text>
+          ) : null}
+          <Button onClick={() => dispatch(logout())}>退出登录</Button>
+        </div>
+      </header>
 
-        <Typography.Paragraph type="secondary">
-          这里暂时是空白首页，下一阶段会把它换成真正的动态流。
-        </Typography.Paragraph>
+      <PostComposer />
 
-        <Button onClick={() => dispatch(logout())}>
-          退出登录
-        </Button>
-      </Card>
+      {error ? (
+        <Alert
+          type="error"
+          showIcon
+          title={error}
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
+
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+          <Spin />
+        </div>
+      ) : items.length === 0 ? (
+        <Empty
+          description="还没有帖子，来发第一条吧"
+          style={{ marginTop: 48 }}
+        />
+      ) : (
+        <>
+          {items.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </>
+      )}
     </main>
   )
 }
