@@ -4,6 +4,7 @@ import AuthLayout from '@/layouts/AuthLayout'
 import AppShellRoute from '@/layouts/AppShellRoute'
 import FeedRoute from '@/layouts/FeedRoute'
 import ExploreRoute from '@/layouts/ExploreRoute'
+import PostDetailRoute from '@/layouts/PostDetailRoute'
 import ProfileRoute from '@/layouts/ProfileRoute'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <FeedRoute /> },
           { path: 'explore', element: <ExploreRoute /> },
+          { path: 'posts/:postId', element: <PostDetailRoute /> },
           { path: 'profile', element: <ProfileRoute /> },
         ],
       },

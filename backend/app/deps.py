@@ -14,6 +14,8 @@ from app.models import User
 
 # 读取请求头
 bearer_scheme = HTTPBearer()
+# 读取接口用：没有 token 或 token 无效时返回 None，而不是直接拒绝请求
+bearer_scheme_optional = HTTPBearer(auto_error=False)
 
 def get_db() -> Generator[Session,None,None]:
     db = SessionLocal()
@@ -44,4 +46,19 @@ def get_current_user(
         )
 
     return user
-    
+
+
+def get_current_user_optional(
+        credentials: HTTPAuthorizationCredentials | None = Depends(
+            bearer_scheme_optional
+        ),
+        db: Session = Depends(get_db)
+) -> User | None:
+    if credentials is None:
+        return None
+
+    user_id = decode_access_token(credentials.credentials)
+    if user_id is None:
+        return None
+
+    return db.get(User, user_id)

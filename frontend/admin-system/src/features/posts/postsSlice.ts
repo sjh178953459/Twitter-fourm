@@ -1,9 +1,13 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
+import type { PayloadAction } from '@reduxjs/toolkit'
 
 import {
   createPostApi,
   deletePostApi,
+  fetchPostApi,
   fetchPostsApi,
+  likePostApi,
+  unlikePostApi,
 } from '@/api/posts'
 import type { Post, PostPayload } from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -15,6 +19,15 @@ interface PostsState {
   fetchError: string | null
   error: string | null
   composeFocus: number
+
+  // 帖子详情页
+  activePost: Post | null
+  detailPostId: number | null
+  detailLoading: boolean
+  detailError: string | null
+
+  // 正在请求点赞的帖子 id，用来禁用对应按钮
+  likingPostIds: number[]
 }
 
 const initialState: PostsState = {
@@ -24,6 +37,11 @@ const initialState: PostsState = {
   fetchError: null,
   error: null,
   composeFocus: 0,
+  activePost: null,
+  detailPostId: null,
+  detailLoading: false,
+  detailError: null,
+  likingPostIds: [],
 }
 
 // 加载第一页动态
@@ -34,6 +52,19 @@ export const fetchPosts = createAsyncThunk<
 >('posts/fetchPosts', async (_, { rejectWithValue }) => {
   try {
     return await fetchPostsApi({ limit: 50, offset: 0 })
+  } catch (error) {
+    return rejectWithValue(getApiErrorMessage(error))
+  }
+})
+
+// 加载单条帖子详情
+export const fetchPostDetail = createAsyncThunk<
+  Post,
+  number,
+  { rejectValue: string }
+>('posts/fetchPostDetail', async (postId, { rejectWithValue }) => {
+  try {
+    return await fetchPostApi(postId)
   } catch (error) {
     return rejectWithValue(getApiErrorMessage(error))
   }
@@ -66,6 +97,57 @@ export const deletePost = createAsyncThunk<
   }
 })
 
+// 点赞 / 取消点赞；liked 是用户希望变成的状态
+export const togglePostLike = createAsyncThunk<
+  Post,
+  { postId: number; liked: boolean },
+  { rejectValue: string }
+>(
+  'posts/togglePostLike',
+  async ({ postId, liked }, { rejectWithValue }) => {
+    try {
+      return liked
+        ? await likePostApi(postId)
+        : await unlikePostApi(postId)
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error))
+    }
+  },
+)
+
+// 详情页和动态流里可能是同一条帖子，更新时两边一起同步
+function syncPost(state: PostsState, updated: Post) {
+  const index = state.items.findIndex((post) => post.id === updated.id)
+  if (index !== -1) {
+    state.items[index] = updated
+  }
+
+  if (state.activePost?.id === updated.id) {
+    state.activePost = updated
+  }
+}
+
+function adjustCommentCount(
+  state: PostsState,
+  postId: number,
+  delta: number,
+) {
+  const adjust = (post: Post) => {
+    if (post.id === postId) {
+      post.comment_count = Math.max(0, post.comment_count + delta)
+    }
+  }
+
+  const index = state.items.findIndex((post) => post.id === postId)
+  if (index !== -1) {
+    adjust(state.items[index])
+  }
+
+  if (state.activePost?.id === postId) {
+    adjust(state.activePost)
+  }
+}
+
 const postsSlice = createSlice({
   name: 'posts',
   initialState,
@@ -83,6 +165,18 @@ const postsSlice = createSlice({
     consumeComposeFocus(state) {
       state.composeFocus = 0
     },
+
+    // 评论新增 / 删除后，手动同步帖子上的评论数
+    adjustPostCommentCount(
+      state,
+      action: PayloadAction<{ postId: number; delta: number }>,
+    ) {
+      adjustCommentCount(
+        state,
+        action.payload.postId,
+        action.payload.delta,
+      )
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -98,6 +192,36 @@ const postsSlice = createSlice({
       .addCase(fetchPosts.rejected, (state, action) => {
         state.loading = false
         state.fetchError = action.payload ?? '加载帖子失败'
+      })
+
+      // ---------- 加载帖子详情 ----------
+      .addCase(fetchPostDetail.pending, (state, action) => {
+        state.detailPostId = action.meta.arg
+        state.detailLoading = true
+        state.detailError = null
+        state.error = null
+
+        if (state.activePost?.id !== action.meta.arg) {
+          state.activePost = null
+        }
+      })
+      .addCase(fetchPostDetail.fulfilled, (state, action) => {
+        if (state.detailPostId !== action.meta.arg) {
+          return
+        }
+
+        state.detailLoading = false
+        state.detailError = null
+        state.activePost = action.payload
+        syncPost(state, action.payload)
+      })
+      .addCase(fetchPostDetail.rejected, (state, action) => {
+        if (state.detailPostId !== action.meta.arg) {
+          return
+        }
+
+        state.detailLoading = false
+        state.detailError = action.payload ?? '加载帖子失败'
       })
 
       // ---------- 发帖 ----------
@@ -120,10 +244,38 @@ const postsSlice = createSlice({
         state.error = null
       })
       .addCase(deletePost.fulfilled, (state, action) => {
-        state.items = state.items.filter((post) => post.id !== action.payload)
+        state.items = state.items.filter(
+          (post) => post.id !== action.payload,
+        )
+        if (state.activePost?.id === action.payload) {
+          state.activePost = null
+        }
+        state.likingPostIds = state.likingPostIds.filter(
+          (id) => id !== action.payload,
+        )
       })
       .addCase(deletePost.rejected, (state, action) => {
         state.error = action.payload ?? '删除失败'
+      })
+
+      // ---------- 点赞 / 取消点赞 ----------
+      .addCase(togglePostLike.pending, (state, action) => {
+        state.error = null
+        if (!state.likingPostIds.includes(action.meta.arg.postId)) {
+          state.likingPostIds.push(action.meta.arg.postId)
+        }
+      })
+      .addCase(togglePostLike.fulfilled, (state, action) => {
+        state.likingPostIds = state.likingPostIds.filter(
+          (id) => id !== action.meta.arg.postId,
+        )
+        syncPost(state, action.payload)
+      })
+      .addCase(togglePostLike.rejected, (state, action) => {
+        state.likingPostIds = state.likingPostIds.filter(
+          (id) => id !== action.meta.arg.postId,
+        )
+        state.error = action.payload ?? '点赞失败'
       })
   },
 })
@@ -132,5 +284,6 @@ export const {
   clearPostsError,
   requestComposeFocus,
   consumeComposeFocus,
+  adjustPostCommentCount,
 } = postsSlice.actions
 export default postsSlice.reducer

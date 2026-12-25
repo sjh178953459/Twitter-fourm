@@ -1,30 +1,44 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 # 发帖 / 改帖的公共校验逻辑
 class PostContent(BaseModel):
-    content: str = Field(min_length=1, max_length=500)
+    content: str = Field(default="", max_length=500)
 
     @field_validator("content")
     @classmethod
     def strip_content(cls, value: str) -> str:
-        # 去掉首尾空白后再检查一次，避免只发空格也能通过
-        value = value.strip()
-        if not value:
-            raise ValueError("帖子内容不能为空")
-        return value
+        # 去掉首尾空白；是否允许为空由下面的发帖 / 改帖校验决定
+        return value.strip()
 
 
 # 发帖请求体
 class PostCreate(PostContent):
-    pass
+    # 最多 4 张图片，地址来自上传接口 /media/images
+    image_urls: list[str] = Field(default_factory=list, max_length=4)
+
+    @model_validator(mode="after")
+    def require_content_or_images(self) -> "PostCreate":
+        if not self.content and not self.image_urls:
+            raise ValueError("帖子内容和图片不能同时为空")
+        return self
 
 
-# 修改帖子请求体：目前和发帖一样，单独定义方便以后扩展字段
+# 修改帖子请求体：目前只允许修改正文，所以正文仍然必须非空
 class PostUpdate(PostContent):
-    pass
+    @model_validator(mode="after")
+    def require_content(self) -> "PostUpdate":
+        if not self.content:
+            raise ValueError("帖子内容不能为空")
+        return self
 
 
 # 帖子中展示的作者信息
@@ -45,5 +59,9 @@ class PostResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     author: PostAuthor
+    image_urls: list[str] = Field(default_factory=list)
+    like_count: int = 0
+    comment_count: int = 0
+    liked_by_me: bool = False
 
     model_config = ConfigDict(from_attributes=True)

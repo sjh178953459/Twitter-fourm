@@ -1,19 +1,38 @@
-import { DeleteOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  HeartFilled,
+  HeartOutlined,
+  MessageOutlined,
+} from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import PostImages from '@/components/PostImages'
 import UserAvatar from '@/components/UserAvatar'
-import { deletePost } from '@/features/posts/postsSlice'
+import {
+  deletePost,
+  togglePostLike,
+} from '@/features/posts/postsSlice'
 import type { Post } from '@/types'
 import { formatRelativeTime, formatTime } from '@/utils/formatTime'
 
 interface PostCardProps {
   post: Post
+  variant?: 'feed' | 'detail'
+  onDeleted?: () => void
 }
 
-function PostCard({ post }: PostCardProps) {
+function PostCard({
+  post,
+  variant = 'feed',
+  onDeleted,
+}: PostCardProps) {
   const dispatch = useAppDispatch()
   const currentUser = useAppSelector((state) => state.auth.user)
+  const liking = useAppSelector((state) =>
+    state.posts.likingPostIds.includes(post.id),
+  )
 
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -50,15 +69,31 @@ function PostCard({ post }: PostCardProps) {
     const result = await dispatch(deletePost(post.id))
 
     // 成功时帖子会从列表里被移除，组件随即卸载；
-    // 只有失败时才需要把按钮恢复成可点击状态
-    if (deletePost.rejected.match(result)) {
-      setDeleting(false)
+    // 详情页可以传 onDeleted 回到首页
+    if (deletePost.fulfilled.match(result)) {
+      onDeleted?.()
+      return
     }
+
+    setDeleting(false)
+  }
+
+  const handleLike = () => {
+    if (liking) {
+      return
+    }
+
+    void dispatch(
+      togglePostLike({
+        postId: post.id,
+        liked: !post.liked_by_me,
+      }),
+    )
   }
 
   return (
     <article
-      className="post"
+      className={`post${variant === 'detail' ? ' post--detail' : ''}`}
       aria-labelledby={`post-author-${post.id}`}
     >
       <UserAvatar
@@ -80,13 +115,26 @@ function PostCard({ post }: PostCardProps) {
             <span className="post__sep" aria-hidden="true">
               ·
             </span>
-            <time
-              className="post__time"
-              dateTime={post.created_at}
-              title={formatTime(post.created_at)}
-            >
-              {formatRelativeTime(post.created_at)}
-            </time>
+            {variant === 'detail' ? (
+              <time
+                className="post__time"
+                dateTime={post.created_at}
+                title={formatTime(post.created_at)}
+              >
+                {formatRelativeTime(post.created_at)}
+              </time>
+            ) : (
+              <Link
+                className="post__time post__time-link"
+                to={`/posts/${post.id}`}
+                title={formatTime(post.created_at)}
+                aria-label={`查看帖子详情，${formatRelativeTime(post.created_at)}`}
+              >
+                <time dateTime={post.created_at}>
+                  {formatRelativeTime(post.created_at)}
+                </time>
+              </Link>
+            )}
           </div>
 
           {isAuthor ? (
@@ -105,7 +153,50 @@ function PostCard({ post }: PostCardProps) {
           ) : null}
         </header>
 
-        <p className="post__content">{post.content}</p>
+        {post.content ? (
+          <p className="post__content">{post.content}</p>
+        ) : null}
+
+        <PostImages urls={post.image_urls} variant={variant} />
+
+        <div className="post__actions">
+          <button
+            className={`post-action${post.liked_by_me ? ' is-liked' : ''}`}
+            type="button"
+            aria-label={`${post.liked_by_me ? '取消点赞' : '点赞'}，当前 ${post.like_count} 个赞`}
+            aria-pressed={post.liked_by_me}
+            aria-busy={liking}
+            onClick={handleLike}
+            disabled={liking}
+          >
+            {post.liked_by_me ? (
+              <HeartFilled aria-hidden="true" />
+            ) : (
+              <HeartOutlined aria-hidden="true" />
+            )}
+            <span>{post.like_count}</span>
+          </button>
+
+          {variant === 'detail' ? (
+            <a
+              className="post-action"
+              href="#comments"
+              aria-label={`查看 ${post.comment_count} 条评论`}
+            >
+              <MessageOutlined aria-hidden="true" />
+              <span>{post.comment_count}</span>
+            </a>
+          ) : (
+            <Link
+              className="post-action"
+              to={`/posts/${post.id}#comments`}
+              aria-label={`查看 ${post.comment_count} 条评论`}
+            >
+              <MessageOutlined aria-hidden="true" />
+              <span>{post.comment_count}</span>
+            </Link>
+          )}
+        </div>
 
         {confirming ? (
           <div className="post__confirm">

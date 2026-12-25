@@ -44,9 +44,28 @@ export interface Post {
     created_at : string
     updated_at : string
     author : PostAuthor
+    image_urls : string[]
+    like_count : number
+    comment_count : number
+    liked_by_me : boolean
 }
 
 // 发帖 / 改帖请求体
 export interface PostPayload {
+    content : string
+    image_urls : string[]
+}
+
+// 一条评论，对应后端的 CommentResponse
+export interface Comment {
+    id : number
+    post_id : number
+    content : string
+    created_at : string
+    author : PostAuthor
+}
+
+// 发评论请求体
+export interface CommentPayload {
     content : string
 }

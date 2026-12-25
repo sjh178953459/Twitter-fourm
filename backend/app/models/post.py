@@ -1,10 +1,16 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.models.user import User
+
+if TYPE_CHECKING:
+    from app.models.comment import Comment
+    from app.models.post_image import PostImage
+    from app.models.post_like import PostLike
 
 
 class Post(Base):
@@ -45,3 +51,35 @@ class Post(Base):
     # ORM 关系：post.author 可以直接取到 User 对象
     # 数据库里真正保存的仍然是 author_id 这个外键
     author: Mapped[User] = relationship()
+
+    # 帖子图片按 position 排序；selectin 让列表查询时一次性把图片查出来
+    images: Mapped[list["PostImage"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+        order_by="PostImage.position",
+        lazy="selectin",
+    )
+
+    # 评论和点赞也用 selectin 批量加载，方便直接统计数量
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    likes: Mapped[list["PostLike"]] = relationship(
+        back_populates="post",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def image_urls(self) -> list[str]:
+        return [image.image_url for image in self.images]
+
+    @property
+    def like_count(self) -> int:
+        return len(self.likes)
+
+    @property
+    def comment_count(self) -> int:
+        return len(self.comments)

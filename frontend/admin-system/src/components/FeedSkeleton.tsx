@@ -1,7 +1,11 @@
-function FeedSkeleton() {
+interface FeedSkeletonProps {
+  count?: number
+}
+
+function FeedSkeleton({ count = 3 }: FeedSkeletonProps) {
   return (
     <div className="feed-skeleton" role="status" aria-label="正在加载帖子">
-      {[0, 1, 2].map((index) => (
+      {Array.from({ length: count }, (_, index) => index).map((index) => (
         <div className="skeleton-post" key={index} aria-hidden="true">
           <span className="skeleton-avatar" />
           <div className="skeleton-post__body">

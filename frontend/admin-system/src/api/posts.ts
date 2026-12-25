@@ -10,9 +10,26 @@ export async function fetchPostsApi(
   return response.data
 }
 
+// 获取单条帖子详情
+export async function fetchPostApi(postId: number): Promise<Post> {
+  const response = await http.get<Post>(`/posts/${postId}`)
+  return response.data
+}
+
 // 发帖，成功后返回后端生成的完整帖子（含 id、作者、时间）
 export async function createPostApi(payload: PostPayload): Promise<Post> {
   const response = await http.post<Post>('/posts', payload)
+  return response.data
+}
+
+// 点赞 / 取消点赞，后端都会返回更新后的帖子
+export async function likePostApi(postId: number): Promise<Post> {
+  const response = await http.post<Post>(`/posts/${postId}/like`)
+  return response.data
+}
+
+export async function unlikePostApi(postId: number): Promise<Post> {
+  const response = await http.delete<Post>(`/posts/${postId}/like`)
   return response.data
 }
 

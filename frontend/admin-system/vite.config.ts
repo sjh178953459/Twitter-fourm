@@ -21,6 +21,11 @@ export default defineConfig({
         target:'http://localhost:8000',
         changeOrigin : true,
         rewrite :(p) => p.replace(/^\/api/,""),
+      },
+      // 上传后的图片地址是 /uploads/...，不走 /api 前缀
+      '/uploads':{
+        target:'http://localhost:8000',
+        changeOrigin : true,
       }
     }
   }
