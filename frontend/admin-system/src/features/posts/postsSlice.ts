@@ -12,14 +12,18 @@ interface PostsState {
   items: Post[]
   loading: boolean
   submitting: boolean
+  fetchError: string | null
   error: string | null
+  composeFocus: number
 }
 
 const initialState: PostsState = {
   items: [],
   loading: false,
   submitting: false,
+  fetchError: null,
   error: null,
+  composeFocus: 0,
 }
 
 // 加载第一页动态
@@ -29,7 +33,7 @@ export const fetchPosts = createAsyncThunk<
   { rejectValue: string }
 >('posts/fetchPosts', async (_, { rejectWithValue }) => {
   try {
-    return await fetchPostsApi({ limit: 20, offset: 0 })
+    return await fetchPostsApi({ limit: 50, offset: 0 })
   } catch (error) {
     return rejectWithValue(getApiErrorMessage(error))
   }
@@ -66,9 +70,18 @@ const postsSlice = createSlice({
   name: 'posts',
   initialState,
   reducers: {
-    // 清除上一次请求留下的错误提示
+    // 清除这一次操作留下的错误提示
     clearPostsError(state) {
+      state.fetchError = null
       state.error = null
+    },
+
+    // 让发帖框获得焦点；递增计数的目的是支持“跨页面再聚焦”
+    requestComposeFocus(state) {
+      state.composeFocus += 1
+    },
+    consumeComposeFocus(state) {
+      state.composeFocus = 0
     },
   },
   extraReducers: (builder) => {
@@ -76,7 +89,7 @@ const postsSlice = createSlice({
       // ---------- 加载动态 ----------
       .addCase(fetchPosts.pending, (state) => {
         state.loading = true
-        state.error = null
+        state.fetchError = null
       })
       .addCase(fetchPosts.fulfilled, (state, action) => {
         state.loading = false
@@ -84,7 +97,7 @@ const postsSlice = createSlice({
       })
       .addCase(fetchPosts.rejected, (state, action) => {
         state.loading = false
-        state.error = action.payload ?? '加载帖子失败'
+        state.fetchError = action.payload ?? '加载帖子失败'
       })
 
       // ---------- 发帖 ----------
@@ -115,5 +128,9 @@ const postsSlice = createSlice({
   },
 })
 
-export const { clearPostsError } = postsSlice.actions
+export const {
+  clearPostsError,
+  requestComposeFocus,
+  consumeComposeFocus,
+} = postsSlice.actions
 export default postsSlice.reducer

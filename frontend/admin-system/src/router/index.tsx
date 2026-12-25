@@ -1,7 +1,10 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import AuthLayout from '@/layouts/AuthLayout'
+import AppShellRoute from '@/layouts/AppShellRoute'
 import FeedRoute from '@/layouts/FeedRoute'
+import ExploreRoute from '@/layouts/ExploreRoute'
+import ProfileRoute from '@/layouts/ProfileRoute'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import ProtectedRoute from './ProtectedRoute'
@@ -21,8 +24,12 @@ const router = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       {
-        path: '/',
-        element: <FeedRoute />,
+        element: <AppShellRoute />,
+        children: [
+          { index: true, element: <FeedRoute /> },
+          { path: 'explore', element: <ExploreRoute /> },
+          { path: 'profile', element: <ProfileRoute /> },
+        ],
       },
     ],
   },

@@ -1,74 +1,120 @@
-import { useEffect } from 'react'
-import { Alert, Button, Empty, Spin, Typography } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import { useRequestCompose } from '@/app/useRequestCompose'
+import EmptyState from '@/components/EmptyState'
+import FeedSkeleton from '@/components/FeedSkeleton'
+import InlineError from '@/components/InlineError'
 import PostCard from '@/components/PostCard'
 import PostComposer from '@/components/PostComposer'
-import { logout } from '@/features/auth/authSlice'
-import { clearPostsError, fetchPosts } from '@/features/posts/postsSlice'
+import {
+  clearPostsError,
+  fetchPosts,
+} from '@/features/posts/postsSlice'
 
 function FeedPage() {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
-  const { items, loading, error } = useAppSelector((state) => state.posts)
+  const { items, loading, fetchError, error } = useAppSelector(
+    (state) => state.posts,
+  )
+  const [searchParams] = useSearchParams()
+  const requestCompose = useRequestCompose()
 
-  // 进入首页时加载动态
-  useEffect(() => {
+  const isMine = searchParams.get('tab') === 'mine'
+  const visibleItems = isMine
+    ? user
+      ? items.filter((post) => post.author.id === user.id)
+      : []
+    : items
+
+  const retry = () => {
     dispatch(clearPostsError())
     void dispatch(fetchPosts())
-  }, [dispatch])
+  }
+
+  const showSkeleton = loading && items.length === 0
+  const showLoadFailure =
+    !loading && Boolean(fetchError) && items.length === 0
 
   return (
-    <main style={{ maxWidth: 680, margin: '0 auto', padding: '24px 16px' }}>
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          marginBottom: 20,
-        }}
-      >
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          动态
-        </Typography.Title>
+    <main id="main-content" className="page">
+      <header className="page-header page-header--tabs">
+        <h1 className="sr-only">首页动态</h1>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {user ? (
-            <Typography.Text type="secondary">
-              {user.display_name || user.username}
-            </Typography.Text>
-          ) : null}
-          <Button onClick={() => dispatch(logout())}>退出登录</Button>
+        <div
+          className="feed-tabs"
+          role="group"
+          aria-label="筛选动态"
+        >
+          <Link
+            to="/"
+            className={isMine ? 'feed-tab' : 'feed-tab is-active'}
+            aria-current={isMine ? undefined : 'page'}
+          >
+            全部
+          </Link>
+          <Link
+            to="/?tab=mine"
+            className={isMine ? 'feed-tab is-active' : 'feed-tab'}
+            aria-current={isMine ? 'page' : undefined}
+          >
+            我的
+          </Link>
         </div>
+
+        <button
+          className="page-header__action"
+          type="button"
+          aria-label="写帖子"
+          title="写帖子"
+          onClick={requestCompose}
+        >
+          <PlusOutlined aria-hidden="true" />
+        </button>
       </header>
 
       <PostComposer />
 
       {error ? (
-        <Alert
-          type="error"
-          showIcon
-          title={error}
-          style={{ marginBottom: 16 }}
+        <InlineError
+          message={error}
+          onDismiss={() => dispatch(clearPostsError())}
         />
       ) : null}
 
-      {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-          <Spin />
-        </div>
-      ) : items.length === 0 ? (
-        <Empty
-          description="还没有帖子，来发第一条吧"
-          style={{ marginTop: 48 }}
+      {showSkeleton ? (
+        <FeedSkeleton />
+      ) : showLoadFailure ? (
+        <EmptyState
+          title="动态没有加载出来"
+          description={fetchError ?? '请稍后重试。'}
+          actionLabel="重试"
+          onAction={retry}
         />
+      ) : visibleItems.length === 0 ? (
+        isMine ? (
+          <EmptyState
+            title="你还没有发过帖子"
+            description="写下第一条，它会出现在这里。"
+            actionLabel="写帖子"
+            onAction={requestCompose}
+          />
+        ) : (
+          <EmptyState
+            title="这里还很安静"
+            description="发第一条帖子，让讨论开始。"
+            actionLabel="写帖子"
+            onAction={requestCompose}
+          />
+        )
       ) : (
-        <>
-          {items.map((post) => (
+        <div className="post-list">
+          {visibleItems.map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
-        </>
+        </div>
       )}
     </main>
   )
