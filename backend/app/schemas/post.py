@@ -60,6 +60,7 @@ class PostResponse(BaseModel):
     updated_at: datetime
     author: PostAuthor
     image_urls: list[str] = Field(default_factory=list)
+    image_thumbnail_urls: list[str] = Field(default_factory=list)
     like_count: int = 0
     comment_count: int = 0
     liked_by_me: bool = False

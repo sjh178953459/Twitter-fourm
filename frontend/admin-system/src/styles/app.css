@@ -771,6 +771,12 @@ body:has(.app-shell) {
   transform: translateX(-50%);
 }
 
+/* 标签贴着页面头部边缘，焦点框收在内部，避免盖住相邻区域 */
+.feed-tab:focus-visible {
+  border-radius: 10px;
+  outline-offset: -4px;
+}
+
 .composer {
   display: flex;
   gap: 12px;
@@ -820,7 +826,7 @@ body:has(.app-shell) {
 .composer__input:focus-visible {
   border-radius: 8px;
   outline: 2px solid var(--app-blue);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 .composer__input:disabled {
@@ -834,7 +840,8 @@ body:has(.app-shell) {
   justify-content: flex-end;
   gap: 12px;
   min-height: 44px;
-  margin-top: 2px;
+  /* 给输入框的焦点框留出空间，避免它伸到“发帖”按钮上 */
+  margin-top: 8px;
 }
 
 .composer__count {
@@ -1483,7 +1490,7 @@ body:has(.app-shell) {
 .comment-composer__input:focus-visible {
   border-radius: 8px;
   outline: 2px solid var(--app-blue);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 .comment-composer__input:disabled {
@@ -1497,7 +1504,8 @@ body:has(.app-shell) {
   justify-content: flex-end;
   gap: 12px;
   min-height: 44px;
-  margin-top: 2px;
+  /* 同样给输入框的焦点框留出空间 */
+  margin-top: 8px;
 }
 
 .comment-composer__count {
@@ -2062,6 +2070,12 @@ body:has(.app-shell) {
 
   .app-bottom-nav__link:hover {
     background-color: var(--app-surface);
+  }
+
+  /* 底部导航贴着屏幕边缘，焦点框收在导航项内部，避免被视口裁掉 */
+  .app-bottom-nav__link:focus-visible {
+    border-radius: 12px;
+    outline-offset: -4px;
   }
 
   .app-bottom-nav__compose {

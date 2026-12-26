@@ -157,7 +157,11 @@ function PostCard({
           <p className="post__content">{post.content}</p>
         ) : null}
 
-        <PostImages urls={post.image_urls} variant={variant} />
+        <PostImages
+          urls={post.image_urls}
+          thumbnailUrls={post.image_thumbnail_urls}
+          variant={variant}
+        />
 
         <div className="post__actions">
           <button

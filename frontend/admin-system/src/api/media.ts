@@ -2,6 +2,7 @@ import http from './http'
 
 interface ImageUploadResponse {
   url: string
+  thumbnail_url: string
 }
 
 // 上传单张图片，FormData 的 multipart 边界由 axios 自动生成

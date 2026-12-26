@@ -77,6 +77,13 @@ class Post(Base):
         return [image.image_url for image in self.images]
 
     @property
+    def image_thumbnail_urls(self) -> list[str]:
+        return [
+            image.thumbnail_url or image.image_url
+            for image in self.images
+        ]
+
+    @property
     def like_count(self) -> int:
         return len(self.likes)
 

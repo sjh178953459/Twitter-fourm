@@ -1,11 +1,8 @@
 # 帖子相关接口
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.config import settings
 from app.deps import (
     get_current_user,
     get_current_user_optional,
@@ -13,6 +10,11 @@ from app.deps import (
 )
 from app.models import Post, PostImage, PostLike, User
 from app.schemas.post import PostCreate, PostResponse, PostUpdate
+from app.services.image_storage import (
+    ImageError,
+    delete_unreferenced_image_files,
+    resolve_post_image,
+)
 
 router = APIRouter(
     prefix="/posts",
@@ -54,32 +56,40 @@ def mark_liked_by(posts: list[Post], current_user: User | None) -> None:
         )
 
 
-def validate_image_urls(current_user: User, image_urls: list[str]) -> None:
-    """只允许引用当前用户自己上传、且真实存在的站内图片。"""
-    if not image_urls:
-        return
-
-    user_prefix = f"/uploads/images/{current_user.id}/"
-    user_dir = (
-        Path(settings.upload_dir) / "images" / str(current_user.id)
-    ).resolve()
+def build_post_images(
+    current_user: User,
+    image_urls: list[str],
+) -> list[PostImage]:
+    """校验图片引用并构建 PostImage 对象。"""
+    images: list[PostImage] = []
     seen: set[str] = set()
-
     for image_url in image_urls:
-        if image_url in seen or not image_url.startswith(user_prefix):
+        if image_url in seen:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="图片地址无效",
             )
         seen.add(image_url)
 
-        relative_path = image_url.removeprefix("/uploads/")
-        file_path = (Path(settings.upload_dir) / relative_path).resolve()
-        if not file_path.is_relative_to(user_dir) or not file_path.is_file():
+        try:
+            thumbnail_url = resolve_post_image(
+                current_user.id,
+                image_url,
+            )
+        except ImageError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="图片不存在或已失效",
+                detail=str(exc),
+            ) from exc
+
+        images.append(
+            PostImage(
+                image_url=image_url,
+                thumbnail_url=thumbnail_url,
+                position=len(images),
             )
+        )
+    return images
 
 
 # 发帖：必须登录
@@ -93,15 +103,12 @@ def create_post(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Post:
-    validate_image_urls(current_user, payload.image_urls)
+    images = build_post_images(current_user, payload.image_urls)
 
     post = Post(
         author_id=current_user.id,
         content=payload.content,
-        images=[
-            PostImage(image_url=image_url, position=index)
-            for index, image_url in enumerate(payload.image_urls)
-        ],
+        images=images,
     )
 
     db.add(post)
@@ -220,5 +227,12 @@ def delete_post(
     db: Session = Depends(get_db),
 ) -> None:
     post = get_own_post(db, post_id, current_user)
+    image_urls = [
+        url
+        for image in post.images
+        for url in (image.image_url, image.thumbnail_url)
+        if url
+    ]
     db.delete(post)
     db.commit()
+    delete_unreferenced_image_files(db, image_urls)

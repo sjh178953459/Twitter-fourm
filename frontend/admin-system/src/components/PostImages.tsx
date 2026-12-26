@@ -2,16 +2,37 @@ import { useState } from 'react'
 
 interface PostImagesProps {
   urls: string[]
+  // 动态流用缩略图，详情页用原图；老数据没有缩略图时退回原图
+  thumbnailUrls?: string[]
   variant?: 'feed' | 'detail'
 }
 
 interface PostImageItemProps {
   url: string
+  thumbnailUrl: string
   index: number
+  variant: 'feed' | 'detail'
 }
 
-function PostImageItem({ url, index }: PostImageItemProps) {
+function PostImageItem({
+  url,
+  thumbnailUrl,
+  index,
+  variant,
+}: PostImageItemProps) {
   const [failed, setFailed] = useState(false)
+  const [src, setSrc] = useState(
+    variant === 'detail' ? url : thumbnailUrl || url,
+  )
+
+  const handleError = () => {
+    // 缩略图加载失败时先退回原图，原图也失败才显示兜底文字
+    if (src !== url) {
+      setSrc(url)
+      return
+    }
+    setFailed(true)
+  }
 
   return (
     <a
@@ -27,18 +48,22 @@ function PostImageItem({ url, index }: PostImageItemProps) {
         </span>
       ) : (
         <img
-          src={url}
+          src={src}
           alt={`帖子图片 ${index + 1}`}
           loading="lazy"
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={handleError}
         />
       )}
     </a>
   )
 }
 
-function PostImages({ urls, variant = 'feed' }: PostImagesProps) {
+function PostImages({
+  urls,
+  thumbnailUrls = [],
+  variant = 'feed',
+}: PostImagesProps) {
   const visibleUrls = urls.slice(0, 4)
 
   if (visibleUrls.length === 0) {
@@ -55,9 +80,18 @@ function PostImages({ urls, variant = 'feed' }: PostImagesProps) {
 
   return (
     <div className={classes}>
-      {visibleUrls.map((url, index) => (
-        <PostImageItem key={`${url}-${index}`} url={url} index={index} />
-      ))}
+      {visibleUrls.map((url, index) => {
+        const thumbnailUrl = thumbnailUrls[index] ?? url
+        return (
+          <PostImageItem
+            key={`${url}-${thumbnailUrl}-${index}`}
+            url={url}
+            thumbnailUrl={thumbnailUrl}
+            index={index}
+            variant={variant}
+          />
+        )
+      })}
     </div>
   )
 }

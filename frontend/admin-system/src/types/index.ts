@@ -45,6 +45,7 @@ export interface Post {
     updated_at : string
     author : PostAuthor
     image_urls : string[]
+    image_thumbnail_urls : string[]
     like_count : number
     comment_count : number
     liked_by_me : boolean

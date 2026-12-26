@@ -23,6 +23,12 @@ class PostImage(Base):
     # 保存 /uploads/images/... 这样的站内路径，不保存服务器绝对路径
     image_url: Mapped[str] = mapped_column(String(500), nullable=False)
 
+    # 缩略图地址；老图片可能没有缩略图，留空时前端退回原图
+    thumbnail_url: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
     # 一张帖子最多 4 张图片，position 决定展示顺序
     position: Mapped[int] = mapped_column(
         Integer,
