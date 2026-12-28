@@ -163,6 +163,12 @@ def update_post(
     db: Session = Depends(get_db),
 ) -> Post:
     post = get_own_post(db, post_id, current_user)
+    if not payload.content and not post.images:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="帖子内容不能为空",
+        )
+
     post.content = payload.content
 
     db.commit()

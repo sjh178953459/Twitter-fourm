@@ -1,10 +1,7 @@
-/*
- * FORUM · 应用外壳与动态流
+﻿/*
+ * FORUM 路 搴旂敤澶栧３涓庡姩鎬佹祦
  *
- * 视觉方向：继承登录 / 注册页的白纸、黑字、品牌蓝和 pastel 色块，
- * 但在桌面端用三栏结构：左侧导航、中间动态、右侧发现。
- * 动态列表本身尽量少用卡片，让一屏能读更多内容。
- */
+ * 瑙嗚鏂瑰悜锛氱户鎵跨櫥褰?/ 娉ㄥ唽椤电殑鐧界焊銆侀粦瀛椼€佸搧鐗岃摑鍜?pastel 鑹插潡锛? * 浣嗗湪妗岄潰绔敤涓夋爮缁撴瀯锛氬乏渚у鑸€佷腑闂村姩鎬併€佸彸渚у彂鐜般€? * 鍔ㄦ€佸垪琛ㄦ湰韬敖閲忓皯鐢ㄥ崱鐗囷紝璁╀竴灞忚兘璇绘洿澶氬唴瀹广€? */
 
 html:has(.app-shell) {
   background-color: #ffffff;
@@ -78,9 +75,20 @@ body:has(.app-shell) {
   outline-offset: 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* =========================================================
-   跳转链接与三栏骨架
-   ========================================================= */
+   璺宠浆閾炬帴涓庝笁鏍忛鏋?   ========================================================= */
 
 .app-skip-link {
   position: fixed;
@@ -119,7 +127,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   左侧导航
+   宸︿晶瀵艰埅
    ========================================================= */
 
 .app-sidebar {
@@ -347,8 +355,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   右侧发现栏
-   ========================================================= */
+   鍙充晶鍙戠幇鏍?   ========================================================= */
 
 .app-right-rail {
   position: sticky;
@@ -619,8 +626,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   页面头部、标签与发帖框
-   ========================================================= */
+   椤甸潰澶撮儴銆佹爣绛句笌鍙戝笘妗?   ========================================================= */
 
 .page {
   min-width: 0;
@@ -771,7 +777,7 @@ body:has(.app-shell) {
   transform: translateX(-50%);
 }
 
-/* 标签贴着页面头部边缘，焦点框收在内部，避免盖住相邻区域 */
+/* 鏍囩璐寸潃椤甸潰澶撮儴杈圭紭锛岀劍鐐规鏀跺湪鍐呴儴锛岄伩鍏嶇洊浣忕浉閭诲尯鍩?*/
 .feed-tab:focus-visible {
   border-radius: 10px;
   outline-offset: -4px;
@@ -840,7 +846,7 @@ body:has(.app-shell) {
   justify-content: flex-end;
   gap: 12px;
   min-height: 44px;
-  /* 给输入框的焦点框留出空间，避免它伸到“发帖”按钮上 */
+  /* 缁欒緭鍏ユ鐨勭劍鐐规鐣欏嚭绌洪棿锛岄伩鍏嶅畠浼稿埌鈥滃彂甯栤€濇寜閽笂 */
   margin-top: 8px;
 }
 
@@ -992,8 +998,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   按钮与提示
-   ========================================================= */
+   鎸夐挳涓庢彁绀?   ========================================================= */
 
 .app-button {
   display: inline-flex;
@@ -1105,8 +1110,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   动态列表
-   ========================================================= */
+   鍔ㄦ€佸垪琛?   ========================================================= */
 
 .post-list {
   display: flex;
@@ -1180,7 +1184,14 @@ body:has(.app-shell) {
   text-underline-offset: 3px;
 }
 
+.post__edited {
+  color: var(--app-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .post__delete,
+.post__edit,
 .comment__delete {
   position: relative;
   display: inline-flex;
@@ -1202,6 +1213,7 @@ body:has(.app-shell) {
 }
 
 .post__delete::after,
+.post__edit::after,
 .comment__delete::after {
   position: absolute;
   inset: -4px;
@@ -1214,15 +1226,35 @@ body:has(.app-shell) {
   background-color: var(--app-surface);
 }
 
+.post__edit:hover {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+}
+
 .post__delete:disabled,
+.post__edit:disabled,
 .comment__delete:disabled {
   cursor: wait;
   opacity: 0.5;
 }
 
 .post__delete .anticon,
+.post__edit .anticon,
 .comment__delete .anticon {
   font-size: 16px;
+}
+
+.post__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: -6px -8px -6px 0;
+}
+
+.post__tools .post__delete,
+.post__tools .post__edit {
+  margin: 0;
 }
 
 .post__content {
@@ -1232,6 +1264,71 @@ body:has(.app-shell) {
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.post-edit {
+  margin-top: 8px;
+}
+
+.post-edit__input {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  max-height: 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 12px;
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
+  transition:
+    border-color 150ms var(--app-ease),
+    background-color 150ms var(--app-ease),
+    box-shadow 150ms var(--app-ease);
+}
+
+.post-edit__input:focus {
+  border-color: var(--app-blue);
+  outline: none;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(26, 75, 224, 0.14);
+}
+
+.post-edit__input:disabled {
+  opacity: 0.7;
+}
+
+.post-edit__hint {
+  margin: 8px 0 0;
+  color: var(--app-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.post-edit__error {
+  margin: 8px 0 0;
+  color: var(--app-danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.post-edit__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+}
+
+.post-edit__count {
+  margin-right: auto;
+  color: var(--app-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .post__confirm,
@@ -1256,7 +1353,7 @@ body:has(.app-shell) {
   gap: 8px;
 }
 
-/* ---------- 帖子操作与图片 ---------- */
+/* ---------- 甯栧瓙鎿嶄綔涓庡浘鐗?---------- */
 
 .post__actions {
   display: flex;
@@ -1417,7 +1514,7 @@ body:has(.app-shell) {
   transform: scale(1.01);
 }
 
-/* ---------- 评论 ---------- */
+/* ---------- 璇勮 ---------- */
 
 #comments {
   scroll-margin-top: calc(var(--app-topbar-height) + 60px);
@@ -1504,7 +1601,7 @@ body:has(.app-shell) {
   justify-content: flex-end;
   gap: 12px;
   min-height: 44px;
-  /* 同样给输入框的焦点框留出空间 */
+  /* 鍚屾牱缁欒緭鍏ユ鐨勭劍鐐规鐣欏嚭绌洪棿 */
   margin-top: 8px;
 }
 
@@ -1623,6 +1720,55 @@ body:has(.app-shell) {
   overflow-wrap: anywhere;
 }
 
+.comment__actions {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+  margin-left: -10px;
+}
+
+.comment-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--app-muted);
+  background-color: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--app-ease),
+    color 150ms var(--app-ease);
+}
+
+.comment-like:hover {
+  color: var(--app-ink);
+  background-color: var(--app-surface);
+}
+
+.comment-like .anticon {
+  font-size: 15px;
+}
+
+.comment-like.is-liked {
+  color: var(--app-like);
+}
+
+.comment-like.is-liked:hover {
+  color: var(--app-like);
+  background-color: var(--app-danger-soft);
+}
+
+.comment-like:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .comment-skeleton-list {
   display: flex;
   flex-direction: column;
@@ -1645,7 +1791,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   头像、空状态、骨架屏
+   澶村儚銆佺┖鐘舵€併€侀鏋跺睆
    ========================================================= */
 
 .avatar {
@@ -1787,8 +1933,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   探索页
-   ========================================================= */
+   鎺㈢储椤?   ========================================================= */
 
 .explore-search {
   display: flex;
@@ -1811,8 +1956,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   个人资料页
-   ========================================================= */
+   涓汉璧勬枡椤?   ========================================================= */
 
 .profile-card {
   border-bottom: 1px solid var(--app-border);
@@ -1928,7 +2072,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   移动端顶栏与底栏（默认隐藏）
+   绉诲姩绔《鏍忎笌搴曟爮锛堥粯璁ら殣钘忥級
    ========================================================= */
 
 .app-mobile-bar,
@@ -1937,8 +2081,7 @@ body:has(.app-shell) {
 }
 
 /* =========================================================
-   响应式
-   ========================================================= */
+   鍝嶅簲寮?   ========================================================= */
 
 @media (max-width: 1240px) {
   .app-shell {
@@ -2072,7 +2215,7 @@ body:has(.app-shell) {
     background-color: var(--app-surface);
   }
 
-  /* 底部导航贴着屏幕边缘，焦点框收在导航项内部，避免被视口裁掉 */
+  /* 搴曢儴瀵艰埅璐寸潃灞忓箷杈圭紭锛岀劍鐐规鏀跺湪瀵艰埅椤瑰唴閮紝閬垮厤琚鍙ｈ鎺?*/
   .app-bottom-nav__link:focus-visible {
     border-radius: 12px;
     outline-offset: -4px;
@@ -2118,6 +2261,10 @@ body:has(.app-shell) {
   }
 
   .composer__input {
+    font-size: 16px;
+  }
+
+  .post-edit__input {
     font-size: 16px;
   }
 

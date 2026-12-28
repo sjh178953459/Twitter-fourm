@@ -1,9 +1,14 @@
-import { DeleteOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  HeartFilled,
+  HeartOutlined,
+} from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 
-import { useAppSelector } from '@/app/hooks'
+import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import BrandBubbles from '@/components/BrandBubbles'
 import UserAvatar from '@/components/UserAvatar'
+import { toggleCommentLike } from '@/features/comments/commentsSlice'
 import type { Comment } from '@/types'
 import { formatRelativeTime, formatTime } from '@/utils/formatTime'
 
@@ -19,6 +24,8 @@ interface CommentItemProps {
   currentUserId: number | null
   deletingId: number | null
   onDelete: (commentId: number) => void
+  liking: boolean
+  onToggleLike: () => void
 }
 
 function CommentItem({
@@ -26,6 +33,8 @@ function CommentItem({
   currentUserId,
   deletingId,
   onDelete,
+  liking,
+  onToggleLike,
 }: CommentItemProps) {
   const [confirming, setConfirming] = useState(false)
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
@@ -113,6 +122,25 @@ function CommentItem({
 
         <p className="comment__content">{comment.content}</p>
 
+        <div className="comment__actions">
+          <button
+            className={`comment-like${comment.liked_by_me ? ' is-liked' : ''}`}
+            type="button"
+            aria-label={`${comment.liked_by_me ? '取消点赞' : '点赞'}，当前 ${comment.like_count} 个赞`}
+            aria-pressed={comment.liked_by_me}
+            aria-busy={liking}
+            onClick={onToggleLike}
+            disabled={liking || deleting}
+          >
+            {comment.liked_by_me ? (
+              <HeartFilled aria-hidden="true" />
+            ) : (
+              <HeartOutlined aria-hidden="true" />
+            )}
+            <span>{comment.like_count}</span>
+          </button>
+        </div>
+
         {confirming ? (
           <div className="comment__confirm">
             <span>删除这条评论？</span>
@@ -148,7 +176,11 @@ function CommentList({
   deletingId,
   onDelete,
 }: CommentListProps) {
+  const dispatch = useAppDispatch()
   const currentUser = useAppSelector((state) => state.auth.user)
+  const likingCommentIds = useAppSelector(
+    (state) => state.comments.likingCommentIds,
+  )
 
   if (loading && comments.length === 0) {
     return (
@@ -188,6 +220,16 @@ function CommentList({
           currentUserId={currentUser?.id ?? null}
           deletingId={deletingId}
           onDelete={onDelete}
+          liking={likingCommentIds.includes(comment.id)}
+          onToggleLike={() => {
+            void dispatch(
+              toggleCommentLike({
+                postId: comment.post_id,
+                commentId: comment.id,
+                liked: !comment.liked_by_me,
+              }),
+            )
+          }}
         />
       ))}
     </div>

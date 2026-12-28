@@ -24,3 +24,23 @@ export async function deleteCommentApi(
 ): Promise<void> {
   await http.delete(`/posts/${postId}/comments/${commentId}`)
 }
+
+export async function likeCommentApi(
+  postId: number,
+  commentId: number,
+): Promise<Comment> {
+  const response = await http.post<Comment>(
+    `/posts/${postId}/comments/${commentId}/like`,
+  )
+  return response.data
+}
+
+export async function unlikeCommentApi(
+  postId: number,
+  commentId: number,
+): Promise<Comment> {
+  const response = await http.delete<Comment>(
+    `/posts/${postId}/comments/${commentId}/like`,
+  )
+  return response.data
+}

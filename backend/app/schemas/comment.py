@@ -23,5 +23,7 @@ class CommentResponse(BaseModel):
     content: str
     created_at: datetime
     author: PostAuthor
+    like_count: int = 0
+    liked_by_me: bool = False
 
     model_config = ConfigDict(from_attributes=True)

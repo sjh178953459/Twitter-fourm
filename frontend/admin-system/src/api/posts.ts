@@ -1,6 +1,6 @@
 import http from './http'
 
-import type { Post, PostPayload } from '@/types'
+import type { Post, PostPayload, PostUpdatePayload } from '@/types'
 
 // 获取动态列表；limit/offset 是后端的分页参数
 export async function fetchPostsApi(
@@ -19,6 +19,15 @@ export async function fetchPostApi(postId: number): Promise<Post> {
 // 发帖，成功后返回后端生成的完整帖子（含 id、作者、时间）
 export async function createPostApi(payload: PostPayload): Promise<Post> {
   const response = await http.post<Post>('/posts', payload)
+  return response.data
+}
+
+// 修改帖子正文；图片保持不变
+export async function updatePostApi(
+  postId: number,
+  payload: PostUpdatePayload,
+): Promise<Post> {
+  const response = await http.patch<Post>(`/posts/${postId}`, payload)
   return response.data
 }
 

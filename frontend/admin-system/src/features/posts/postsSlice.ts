@@ -8,6 +8,7 @@ import {
   fetchPostsApi,
   likePostApi,
   unlikePostApi,
+  updatePostApi,
 } from '@/api/posts'
 import type { Post, PostPayload } from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -82,6 +83,22 @@ export const createPost = createAsyncThunk<
     return rejectWithValue(getApiErrorMessage(error))
   }
 })
+
+// 修改帖子正文
+export const updatePost = createAsyncThunk<
+  Post,
+  { postId: number; content: string },
+  { rejectValue: string }
+>(
+  'posts/updatePost',
+  async ({ postId, content }, { rejectWithValue }) => {
+    try {
+      return await updatePostApi(postId, { content })
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error))
+    }
+  },
+)
 
 // 删除帖子；成功时把帖子 id 作为返回值，方便 reducer 从列表里移除
 export const deletePost = createAsyncThunk<
@@ -237,6 +254,12 @@ const postsSlice = createSlice({
       .addCase(createPost.rejected, (state, action) => {
         state.submitting = false
         state.error = action.payload ?? '发布失败'
+      })
+
+      // ---------- 修改帖子 ----------
+      // 错误由编辑表单自己展示，这里只负责同步成功后的内容
+      .addCase(updatePost.fulfilled, (state, action) => {
+        syncPost(state, action.payload)
       })
 
       // ---------- 删除帖子 ----------

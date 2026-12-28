@@ -32,13 +32,15 @@ class PostCreate(PostContent):
         return self
 
 
-# 修改帖子请求体：目前只允许修改正文，所以正文仍然必须非空
-class PostUpdate(PostContent):
-    @model_validator(mode="after")
-    def require_content(self) -> "PostUpdate":
-        if not self.content:
-            raise ValueError("帖子内容不能为空")
-        return self
+# 修改帖子请求体：目前只允许修改正文，图片保持不变
+# 正文可以为空，但帖子必须至少还有正文或图片，这个约束在接口里根据帖子现状判断
+class PostUpdate(BaseModel):
+    content: str = Field(max_length=500)
+
+    @field_validator("content")
+    @classmethod
+    def strip_update_content(cls, value: str) -> str:
+        return value.strip()
 
 
 # 帖子中展示的作者信息

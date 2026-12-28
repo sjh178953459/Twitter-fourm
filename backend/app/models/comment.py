@@ -8,6 +8,7 @@ from app.core.database import Base
 from app.models.user import User
 
 if TYPE_CHECKING:
+    from app.models.comment_like import CommentLike
     from app.models.post import Post
 
 
@@ -38,3 +39,13 @@ class Comment(Base):
 
     post: Mapped["Post"] = relationship(back_populates="comments")
     author: Mapped[User] = relationship()
+
+    likes: Mapped[list["CommentLike"]] = relationship(
+        back_populates="comment",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def like_count(self) -> int:
+        return len(self.likes)

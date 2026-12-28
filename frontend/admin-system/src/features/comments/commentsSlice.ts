@@ -4,6 +4,8 @@ import {
   createCommentApi,
   deleteCommentApi,
   fetchCommentsApi,
+  likeCommentApi,
+  unlikeCommentApi,
 } from '@/api/comments'
 import type { Comment } from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -13,6 +15,7 @@ interface CommentsState {
   items: Comment[]
   loading: boolean
   submitting: boolean
+  likingCommentIds: number[]
   fetchError: string | null
   error: string | null
 }
@@ -22,6 +25,7 @@ const initialState: CommentsState = {
   items: [],
   loading: false,
   submitting: false,
+  likingCommentIds: [],
   fetchError: null,
   error: null,
 }
@@ -63,6 +67,23 @@ export const deleteComment = createAsyncThunk<
     try {
       await deleteCommentApi(postId, commentId)
       return commentId
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error))
+    }
+  },
+)
+
+export const toggleCommentLike = createAsyncThunk<
+  Comment,
+  { postId: number; commentId: number; liked: boolean },
+  { rejectValue: string }
+>(
+  'comments/toggleCommentLike',
+  async ({ postId, commentId, liked }, { rejectWithValue }) => {
+    try {
+      return liked
+        ? await likeCommentApi(postId, commentId)
+        : await unlikeCommentApi(postId, commentId)
     } catch (error) {
       return rejectWithValue(getApiErrorMessage(error))
     }
@@ -145,6 +166,34 @@ const commentsSlice = createSlice({
         }
 
         state.error = action.payload ?? '删除评论失败'
+      })
+
+      // ---------- 评论点赞 / 取消点赞 ----------
+      .addCase(toggleCommentLike.pending, (state, action) => {
+        state.error = null
+        if (
+          !state.likingCommentIds.includes(action.meta.arg.commentId)
+        ) {
+          state.likingCommentIds.push(action.meta.arg.commentId)
+        }
+      })
+      .addCase(toggleCommentLike.fulfilled, (state, action) => {
+        state.likingCommentIds = state.likingCommentIds.filter(
+          (commentId) => commentId !== action.meta.arg.commentId,
+        )
+
+        const index = state.items.findIndex(
+          (comment) => comment.id === action.payload.id,
+        )
+        if (index !== -1) {
+          state.items[index] = action.payload
+        }
+      })
+      .addCase(toggleCommentLike.rejected, (state, action) => {
+        state.likingCommentIds = state.likingCommentIds.filter(
+          (commentId) => commentId !== action.meta.arg.commentId,
+        )
+        state.error = action.payload ?? '评论点赞失败'
       })
   },
 })

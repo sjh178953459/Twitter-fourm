@@ -57,6 +57,11 @@ export interface PostPayload {
     image_urls : string[]
 }
 
+// 修改帖子请求体；目前只修改文字
+export interface PostUpdatePayload {
+    content : string
+}
+
 // 一条评论，对应后端的 CommentResponse
 export interface Comment {
     id : number
@@ -64,6 +69,8 @@ export interface Comment {
     content : string
     created_at : string
     author : PostAuthor
+    like_count : number
+    liked_by_me : boolean
 }
 
 // 发评论请求体
