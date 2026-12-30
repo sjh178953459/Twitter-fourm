@@ -1,4 +1,4 @@
-"""清理没有帖子引用的孤立图片。
+"""清理没有帖子或用户资料引用的孤立图片。
 
 用法：
     uv run python -m app.scripts.cleanup_images
@@ -14,7 +14,7 @@ from app.services.image_storage import cleanup_orphan_images
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="清理超过指定时间仍未被帖子引用的上传图片",
+        description="清理超过指定时间仍未被帖子或用户资料引用的上传图片",
     )
     parser.add_argument(
         "--min-age-hours",
@@ -39,7 +39,7 @@ def main() -> None:
     if result.dry_run:
         print(
             f"[dry-run] 扫描 {result.scanned_files} 个文件，"
-            f"其中 {result.referenced_files} 个仍被帖子引用，"
+            f"其中 {result.referenced_files} 个仍被引用，"
             f"{result.recent_files} 个是最近文件，"
             f"将删除 {result.candidate_files} 个孤立文件"
         )
@@ -48,7 +48,7 @@ def main() -> None:
             f"扫描 {result.scanned_files} 个文件，"
             f"删除 {result.deleted_files} 个孤立文件，"
             f"释放 {result.freed_bytes} 字节；"
-            f"{result.referenced_files} 个仍被帖子引用，"
+            f"{result.referenced_files} 个仍被引用，"
             f"{result.recent_files} 个是最近文件"
         )
 

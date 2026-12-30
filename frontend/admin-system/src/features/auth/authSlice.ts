@@ -5,8 +5,14 @@ import {
   loginUserApi,
   registerUserApi,
 } from '@/api/auth'
+import { updateCurrentUserApi } from '@/api/users'
 import { TOKEN_KEY } from '@/api/http'
-import type { LoginPayload, RegisterPayload, User } from '@/types'
+import type {
+  LoginPayload,
+  RegisterPayload,
+  User,
+  UserProfileUpdatePayload,
+} from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 // 登录成功后的返回值类型
@@ -87,6 +93,19 @@ export const fetchCurrentUser = createAsyncThunk<
   }
 })
 
+// 修改当前用户的头像 / 个人主页背景图
+export const updateProfile = createAsyncThunk<
+  User,
+  UserProfileUpdatePayload,
+  { rejectValue: string }
+>('auth/updateProfile', async (payload, { rejectWithValue }) => {
+  try {
+    return await updateCurrentUserApi(payload)
+  } catch (error) {
+    return rejectWithValue(getApiErrorMessage(error))
+  }
+})
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -148,6 +167,11 @@ const authSlice = createSlice({
         state.user = null
         state.token = null
         localStorage.removeItem(TOKEN_KEY)
+      })
+
+      // ---------- 修改头像 / 背景图 ----------
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.user = action.payload
       })
   },
 })

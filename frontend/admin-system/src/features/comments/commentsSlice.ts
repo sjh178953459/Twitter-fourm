@@ -7,6 +7,7 @@ import {
   likeCommentApi,
   unlikeCommentApi,
 } from '@/api/comments'
+import { updateProfile } from '@/features/auth/authSlice'
 import type { Comment } from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -194,6 +195,17 @@ const commentsSlice = createSlice({
           (commentId) => commentId !== action.meta.arg.commentId,
         )
         state.error = action.payload ?? '评论点赞失败'
+      })
+
+      // ---------- 头像修改后同步评论中的作者头像 ----------
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        const { id, avatar_url, display_name } = action.payload
+        for (const comment of state.items) {
+          if (comment.author.id === id) {
+            comment.author.avatar_url = avatar_url
+            comment.author.display_name = display_name
+          }
+        }
       })
   },
 })

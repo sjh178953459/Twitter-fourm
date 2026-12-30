@@ -18,7 +18,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import PostImage
+from app.models import PostImage,User
 
 # Pillow 识别出的格式；MPO 是部分相机生成的多图 JPEG，按静态 JPEG 处理
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "MPO"}
@@ -223,14 +223,8 @@ def resolve_post_image(user_id: int, image_url: str) -> str | None:
     只允许引用当前用户自己上传、且真实存在的图片。老图片可能没有缩略图，
     此时返回 None，前端会退回到原图。
     """
-    user_prefix = f"/uploads/images/{user_id}/"
-    if not image_url.startswith(user_prefix):
-        raise ImageError("图片地址无效")
-
+    user_image_path(user_id, image_url)
     user_root = (image_upload_root() / "images" / str(user_id)).resolve()
-    image_path = image_url_to_path(image_url)
-    if not image_path.is_relative_to(user_root) or not image_path.is_file():
-        raise ImageError("图片不存在或已失效")
 
     thumbnail_url = thumbnail_url_for(image_url)
     thumbnail_path = image_url_to_path(thumbnail_url)
@@ -240,26 +234,59 @@ def resolve_post_image(user_id: int, image_url: str) -> str | None:
     return thumbnail_url
 
 
+def user_image_path(user_id: int, image_url: str) -> Path:
+    """校验头像 / 背景图地址属于当前用户且文件真实存在，返回文件路径。"""
+    user_prefix = f"/uploads/images/{user_id}/"
+    if not image_url.startswith(user_prefix):
+        raise ImageError("图片地址无效")
+
+    user_root = (image_upload_root() / "images" / str(user_id)).resolve()
+    image_path = image_url_to_path(image_url)
+    if not image_path.is_relative_to(user_root) or not image_path.is_file():
+        raise ImageError("图片不存在或已失效")
+    return image_path
+
+
+def _referenced_image_urls(
+    db: Session,
+    *,
+    only_urls: set[str] | None = None,
+) -> set[str]:
+    """返回仍被帖子图片或用户头像 / 背景图引用的地址。"""
+    post_query = select(PostImage.image_url, PostImage.thumbnail_url)
+    user_query = select(User.avatar_url, User.cover_url)
+
+    if only_urls is not None:
+        if not only_urls:
+            return set()
+        post_query = post_query.where(
+            or_(
+                PostImage.image_url.in_(only_urls),
+                PostImage.thumbnail_url.in_(only_urls),
+            )
+        )
+        user_query = user_query.where(
+            or_(
+                User.avatar_url.in_(only_urls),
+                User.cover_url.in_(only_urls),
+            )
+        )
+
+    rows = list(db.execute(post_query).all())
+    rows.extend(db.execute(user_query).all())
+    return {url for row in rows for url in row if url}
+
+
 def delete_unreferenced_image_files(
     db: Session,
     image_urls: list[str],
 ) -> None:
-    """帖子删除后，立即清掉已经没有任何帖子引用的图片文件。"""
+    """立即清掉已经没有任何帖子或用户资料引用的图片文件。"""
     urls = {url for url in image_urls if url}
     if not urls:
         return
 
-    rows = db.execute(
-        select(PostImage.image_url, PostImage.thumbnail_url).where(
-            or_(
-                PostImage.image_url.in_(urls),
-                PostImage.thumbnail_url.in_(urls),
-            )
-        )
-    ).all()
-    still_referenced = {
-        url for row in rows for url in row if url
-    }
+    still_referenced = _referenced_image_urls(db, only_urls=urls)
 
     for image_url in urls - still_referenced:
         try:
@@ -277,7 +304,7 @@ def cleanup_orphan_images(
     dry_run: bool = False,
     upload_dir: Path | None = None,
 ) -> CleanupResult:
-    """清理不再被任何帖子引用、且超过指定时间的图片文件。"""
+    """清理不再被任何帖子或用户资料引用、且超过指定时间的图片文件。"""
     root = (upload_dir or image_upload_root()).resolve()
     images_root = (root / "images").resolve()
     if not images_root.is_dir():
@@ -291,12 +318,7 @@ def cleanup_orphan_images(
             dry_run=dry_run,
         )
 
-    rows = db.execute(
-        select(PostImage.image_url, PostImage.thumbnail_url)
-    ).all()
-    referenced = {
-        url for row in rows for url in row if url
-    }
+    referenced = _referenced_image_urls(db)
 
     cutoff = time.time() - max(0.0, min_age_hours) * 3600
     scanned_files = 0

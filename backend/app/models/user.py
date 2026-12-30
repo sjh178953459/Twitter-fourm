@@ -43,6 +43,11 @@ class User(Base):
         String(500),
         nullable=True
     )
+    # 个人主页背景图地址：允许为空
+    cover_url : Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True
+    )
     # 注册时间：存入时自动记录
     created_at : Mapped[datetime] = mapped_column(
         DateTime,

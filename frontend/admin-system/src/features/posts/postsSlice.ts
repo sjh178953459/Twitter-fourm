@@ -10,6 +10,7 @@ import {
   unlikePostApi,
   updatePostApi,
 } from '@/api/posts'
+import { updateProfile } from '@/features/auth/authSlice'
 import type { Post, PostPayload } from '@/types'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -299,6 +300,23 @@ const postsSlice = createSlice({
           (id) => id !== action.meta.arg.postId,
         )
         state.error = action.payload ?? '点赞失败'
+      })
+
+      // ---------- 头像修改后同步帖子中的作者头像 ----------
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        const { id, avatar_url, display_name } = action.payload
+        const syncAuthor = (post: Post) => {
+          if (post.author.id !== id) {
+            return
+          }
+          post.author.avatar_url = avatar_url
+          post.author.display_name = display_name
+        }
+
+        state.items.forEach(syncAuthor)
+        if (state.activePost) {
+          syncAuthor(state.activePost)
+        }
       })
   },
 })

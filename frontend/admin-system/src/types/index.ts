@@ -6,7 +6,14 @@ export interface User {
     display_name : string
     bio : string | null
     avatar_url : string | null
+    cover_url : string | null
     created_at : string
+}
+
+// 修改当前用户资料请求体；没传的字段保持不变，传 null 表示清除
+export interface UserProfileUpdatePayload {
+    avatar_url? : string | null
+    cover_url? : string | null
 }
 
 // 注册接口发送的 JSON 数据

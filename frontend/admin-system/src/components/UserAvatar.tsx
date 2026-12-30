@@ -38,11 +38,13 @@ function pickAvatarColor(username: string): string {
  * 因此根节点设置 aria-hidden，避免读屏器把“头像”再念一遍。
  */
 function UserAvatar({ user, size = 'md', className }: UserAvatarProps) {
-  const [imageFailed, setImageFailed] = useState(false)
+  // 记住加载失败的那一个地址；换新地址后会重新尝试
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
   const displayName = (user.display_name || user.username).trim()
   const initial = Array.from(displayName)[0]?.toUpperCase() ?? '?'
-  const showImage = Boolean(user.avatar_url) && !imageFailed
+  const showImage =
+    Boolean(user.avatar_url) && failedUrl !== user.avatar_url
   const classes = ['avatar', `avatar--${size}`, className]
     .filter(Boolean)
     .join(' ')
@@ -60,7 +62,7 @@ function UserAvatar({ user, size = 'md', className }: UserAvatarProps) {
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedUrl(user.avatar_url)}
         />
       ) : (
         <span className="avatar__initial">{initial}</span>
