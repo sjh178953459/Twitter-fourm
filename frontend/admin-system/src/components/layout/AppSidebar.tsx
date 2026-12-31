@@ -5,7 +5,7 @@ import {
   SearchOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import { useRequestCompose } from '@/app/useRequestCompose'
@@ -49,14 +49,18 @@ function AppSidebar() {
 
       {user ? (
         <div className="app-account">
-          <UserAvatar user={user} size="md" />
+          <Link to="/profile" className="app-account__profile">
+            <UserAvatar user={user} size="md" />
 
-          <div className="app-account__text">
-            <span className="app-account__name">
-              {user.display_name || user.username}
-            </span>
-            <span className="app-account__handle">@{user.username}</span>
-          </div>
+            <div className="app-account__text">
+              <span className="app-account__name">
+                {user.display_name || user.username}
+              </span>
+              <span className="app-account__handle">@{user.username}</span>
+            </div>
+
+            <span className="sr-only">查看个人资料</span>
+          </Link>
 
           <button
             className="app-icon-button"
